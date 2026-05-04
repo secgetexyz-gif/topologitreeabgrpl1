@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topologi Tree — Jaringan Komputer | Rifal Ditia Amri</title>
+    <meta name="description" content="Materi lengkap Topologi Tree dalam Jaringan Komputer — struktur, cara kerja, kelebihan, dan penerapannya.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================
+           ROOT DESIGN TOKENS
+        ============================================ */
+        :root {
+            --ink:        #0A0A0A;
+            --ink-2:      #141414;
+            --ink-3:      #1E1E1E;
+            --ink-4:      #282828;
+            --gold:       #BF9E6E;
+            --gold-bright:#D4B483;
+            --gold-dim:   rgba(191,158,110,0.12);
+            --gold-glow:  rgba(191,158,110,0.22);
+            --cream:      #EDE8DF;
+            --cream-dim:  #A8A098;
+            --muted:      #5C5852;
+            --border:     rgba(191,158,110,0.13);
+            --border-md:  rgba(191,158,110,0.28);
+            --seam:       rgba(191,158,110,0.07);
+            --danger:     #A0614A;
+        }
+
+        /* ============================================
+           RESET & BASE
+        ============================================ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            background: var(--ink);
+            color: var(--cream);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 400;
+            line-height: 1.75;
+            overflow-x: hidden;
+        }
+
+        /* Subtle grain overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* ============================================
+           NAVIGATION
+        ============================================ */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.1rem 3.5rem;
+            background: rgba(10,10,10,0.82);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--seam);
+            transition: border-color 0.4s ease;
+        }
+
+        .nav-scrolled { border-color: var(--border) !important; }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            text-decoration: none;
+        }
+
+        /* Mini SVG tree logo */
+        .nav-icon {
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .brand-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--gold);
+            letter-spacing: 0.03em;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2.8rem;
+            list-style: none;
+        }
+
+        .nav-menu a {
+            text-decoration: none;
+            font-size: 0.76rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--cream-dim);
+            transition: color 0.3s;
+        }
+
+        .nav-menu a:hover { color: var(--gold); }
+
+        /* ============================================
+           HERO
+        ============================================ */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 9rem 2rem 6rem;
+        }
+
+        /* Layered radial bg */
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 55% 60% at 15% 55%, rgba(191,158,110,0.07) 0%, transparent 65%),
+                radial-gradient(ellipse 35% 45% at 85% 25%, rgba(191,158,110,0.045) 0%, transparent 60%),
+                radial-gradient(ellipse 25% 30% at 50% 95%, rgba(191,158,110,0.03) 0%, transparent 60%);
+        }
+
+        /* Fine grid */
+        .hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(var(--seam) 1px, transparent 1px),
+                linear-gradient(90deg, var(--seam) 1px, transparent 1px);
+            background-size: 52px 52px;
+            -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, black 0%, transparent 100%);
+            mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, black 0%, transparent 100%);
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 860px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.42rem 1.3rem;
+            border-radius: 100px;
+            border: 1px solid var(--border-md);
+            background: var(--gold-dim);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 2.8rem;
+        }
+
+        .chip-dot {
+            width: 5px; height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            animation: blink 2.2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%,100% { opacity:1; transform:scale(1); }
+            50%      { opacity:0.3; transform:scale(0.75); }
+        }
+
+        .hero-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(3rem, 7vw, 5.6rem);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            color: var(--cream);
+            margin-bottom: 1.6rem;
+        }
+
+        .hero-title em {
+            font-style: italic;
+            color: var(--gold-bright);
+        }
+
+        .hero-desc {
+            font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+            font-weight: 300;
+            color: var(--cream-dim);
+            max-width: 520px;
+            margin: 0 auto 3.5rem;
+            line-height: 1.9;
+        }
+
+        .scroll-hint {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
+            color: var(--muted);
+            font-size: 0.68rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            animation: bob 3.5s ease-in-out infinite;
+        }
+
+        .scroll-hint-bar {
+            width: 1px;
+            height: 44px;
+            background: linear-gradient(to bottom, var(--gold-bright), transparent);
+        }
+
+        @keyframes bob {
+            0%,100% { transform: translateY(0); }
+            50%      { transform: translateY(7px); }
+        }
+
+        /* ============================================
+           LAYOUT UTILITIES
+        ============================================ */
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 0 3rem;
+        }
+
+        section {
+            padding: 7.5rem 0;
+            border-bottom: 1px solid var(--seam);
+        }
+
+        section:last-of-type { border-bottom: none; }
+
+        /* Section header block */
+        .sec-tag {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 0.8rem;
+        }
+
+        .sec-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(1.9rem, 3.8vw, 2.8rem);
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--cream);
+            max-width: 600px;
+            margin-bottom: 1.2rem;
+        }
+
+        .sec-lead {
+            font-size: 1rem;
+            font-weight: 300;
+            color: var(--cream-dim);
+            max-width: 640px;
+            line-height: 1.9;
+        }
+
+        .rule {
+            width: 44px;
+            height: 2px;
+            background: linear-gradient(to right, var(--gold), transparent);
+            margin: 1.4rem 0;
+        }
+
+        /* ============================================
+           SECTION 1-3: PENGERTIAN — DEFINITION CARDS
+        ============================================ */
+        .def-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            margin-top: 4rem;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .def-card {
+            background: var(--ink-3);
+            padding: 2.8rem 2.2rem;
+            transition: background 0.35s;
+            position: relative;
+        }
+
+        .def-card:hover { background: var(--ink-4); }
+
+        .def-card-n {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 4.5rem;
+            font-weight: 700;
+            color: rgba(191,158,110,0.07);
+            line-height: 1;
+            margin-bottom: 1.4rem;
+            display: block;
+            user-select: none;
+        }
+
+        .def-card-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--cream);
+            margin-bottom: 0.9rem;
+        }
+
+        .def-card-body {
+            font-size: 0.88rem;
+            color: var(--cream-dim);
+            line-height: 1.85;
+        }
+
+        /* ============================================
+           SECTION 4: CARA KERJA — DIAGRAM + STEPS
+        ============================================ */
+        .diagram-shell {
+            margin-top: 4rem;
+            background: var(--ink-2);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 3rem 2rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Gold top sheen */
+        .diagram-shell::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent 5%, var(--gold) 50%, transparent 95%);
+        }
+
+        #tree-svg {
+            width: 100%;
+            max-width: 800px;
+            display: block;
+            margin: 0 auto;
+            overflow: visible;
+        }
+
+        /* SVG node hover handled via JS class */
+        .n-root  circle { transition: filter 0.3s, r 0.3s; }
+        .n-sw    circle { transition: filter 0.3s, r 0.3s; }
+        .n-leaf  circle { transition: filter 0.3s, r 0.3s; }
+
+        .n-root:hover circle,
+        .n-sw:hover circle,
+        .n-leaf:hover circle {
+            filter: drop-shadow(0 0 10px var(--gold));
+        }
+
+        /* diagram legend */
+        .diag-legend {
+            display: flex;
+            justify-content: center;
+            gap: 2.2rem;
+            flex-wrap: wrap;
+            margin-top: 1.8rem;
+        }
+
+        .leg-item {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.74rem;
+            color: var(--cream-dim);
+            letter-spacing: 0.04em;
+        }
+
+        .leg-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+        }
+
+        /* Steps Timeline */
+        .steps {
+            margin-top: 5rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .steps::before {
+            content: '';
+            position: absolute;
+            left: 27px;
+            top: 0; bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, var(--gold) 0%, rgba(191,158,110,0.1) 100%);
+        }
+
+        .step {
+            display: flex;
+            gap: 2.2rem;
+            padding: 1.8rem 0;
+            cursor: default;
+        }
+
+        .step-num {
+            flex-shrink: 0;
+            width: 54px; height: 54px;
+            border-radius: 50%;
+            background: var(--ink-3);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--gold);
+            position: relative;
+            z-index: 2;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .step:hover .step-num {
+            background: var(--gold-dim);
+            border-color: var(--gold);
+        }
+
+        .step-body { padding-top: 0.5rem; }
+
+        .step-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--cream);
+            margin-bottom: 0.45rem;
+        }
+
+        .step-text {
+            font-size: 0.9rem;
+            color: var(--cream-dim);
+            line-height: 1.85;
+        }
+
+        /* ============================================
+           SECTION 5: PERANGKAT
+        ============================================ */
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-top: 4rem;
+        }
+
+        .device-card {
+            background: var(--ink-3);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 2rem 1.2rem 1.8rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(.4,0,.2,1),
+                        border-color 0.35s,
+                        background 0.35s;
+        }
+
+        .device-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .device-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--border-md);
+            background: var(--ink-4);
+        }
+
+        .device-card:hover::after { transform: scaleX(1); }
+
+        .device-icon { font-size: 2rem; margin-bottom: 0.9rem; display: block; }
+
+        .device-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--cream);
+            line-height: 1.4;
+        }
+
+        /* ============================================
+           SECTION 6-7: KELEBIHAN & KEKURANGAN
+        ============================================ */
+        .dual-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 4rem;
+        }
+
+        .panel {
+            border-radius: 18px;
+            padding: 2.8rem 2.2rem;
+            border: 1px solid;
+        }
+
+        .panel-pros {
+            background: rgba(191,158,110,0.04);
+            border-color: rgba(191,158,110,0.22);
+        }
+
+        .panel-cons {
+            background: rgba(160,97,74,0.04);
+            border-color: rgba(160,97,74,0.18);
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .panel-badge {
+            width: 34px; height: 34px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.95rem;
+        }
+
+        .panel-pros .panel-badge { background: rgba(191,158,110,0.15); }
+        .panel-cons .panel-badge { background: rgba(160,97,74,0.15); }
+
+        .panel-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--cream);
+        }
+
+        .panel-items {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.95rem;
+        }
+
+        .panel-items li {
+            display: flex;
+            gap: 0.75rem;
+            font-size: 0.88rem;
+            color: var(--cream-dim);
+            line-height: 1.75;
+            align-items: flex-start;
+        }
+
+        .panel-items li::before {
+            flex-shrink: 0;
+            font-size: 0.95rem;
+            margin-top: 0.05rem;
+        }
+
+        .panel-pros .panel-items li::before { content: '↗'; color: var(--gold); }
+        .panel-cons .panel-items li::before { content: '↘'; color: var(--danger); }
+
+        /* ============================================
+           SECTION 8: MANFAAT
+        ============================================ */
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 1.2rem;
+            margin-top: 4rem;
+        }
+
+        .benefit-card {
+            background: var(--ink-3);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.2rem;
+            transition: transform 0.35s cubic-bezier(.4,0,.2,1),
+                        border-color 0.35s,
+                        background 0.35s;
+        }
+
+        .benefit-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--border-md);
+            background: var(--ink-4);
+        }
+
+        .benefit-n {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: rgba(191,158,110,0.13);
+            line-height: 1;
+            margin-bottom: 0.9rem;
+        }
+
+        .benefit-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--gold);
+            letter-spacing: 0.03em;
+            margin-bottom: 0.55rem;
+        }
+
+        .benefit-text {
+            font-size: 0.85rem;
+            color: var(--cream-dim);
+            line-height: 1.85;
+        }
+
+        /* ============================================
+           SECTION 9: KESIMPULAN
+        ============================================ */
+        .conclusion-wrap {
+            margin-top: 4rem;
+            background: var(--ink-2);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 4.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .conclusion-wrap::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent 5%, var(--gold) 50%, transparent 95%);
+        }
+
+        .conclusion-wrap::after {
+            content: '"';
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 14rem;
+            color: rgba(191,158,110,0.04);
+            position: absolute;
+            top: -2rem;
+            left: 2rem;
+            line-height: 1;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .conclusion-quote {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+            font-style: italic;
+            line-height: 1.75;
+            color: var(--cream);
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .conclusion-body {
+            font-size: 0.92rem;
+            color: var(--cream-dim);
+            line-height: 1.95;
+            position: relative;
+            z-index: 1;
+            max-width: 820px;
+        }
+
+        .conclusion-body + .conclusion-body { margin-top: 1rem; }
+
+        /* ============================================
+           FOOTER
+        ============================================ */
+        footer {
+            background: var(--ink-2);
+            border-top: 1px solid var(--seam);
+            padding: 4.5rem 0;
+            text-align: center;
+        }
+
+        .footer-logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 0.4rem;
+        }
+
+        .footer-tag {
+            font-size: 0.74rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .footer-rule {
+            width: 36px;
+            height: 1px;
+            background: var(--gold-dim);
+            border: none;
+            margin: 1.5rem auto;
+        }
+
+        .footer-author {
+            font-size: 0.88rem;
+            color: var(--cream-dim);
+        }
+
+        .footer-author strong { color: var(--gold); }
+
+        .footer-copy {
+            font-size: 0.74rem;
+            color: var(--muted);
+            margin-top: 0.4rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* ============================================
+           SCROLL REVEAL
+        ============================================ */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.75s cubic-bezier(.4,0,.2,1),
+                        transform 0.75s cubic-bezier(.4,0,.2,1);
+        }
+
+        .reveal.in { opacity: 1; transform: translateY(0); }
+
+        .d1 { transition-delay: 0.1s; }
+        .d2 { transition-delay: 0.2s; }
+        .d3 { transition-delay: 0.3s; }
+        .d4 { transition-delay: 0.4s; }
+
+        /* ============================================
+           RESPONSIVE
+        ============================================ */
+        @media (max-width: 900px) {
+            .def-grid { grid-template-columns: 1fr; }
+            .dual-grid { grid-template-columns: 1fr; }
+            .container { padding: 0 1.8rem; }
+            nav { padding: 1rem 1.8rem; }
+            .nav-menu { display: none; }
+            .conclusion-wrap { padding: 3rem 2rem; }
+        }
+
+        @media (max-width: 600px) {
+            .hero-title { font-size: 2.5rem; }
+            section { padding: 5rem 0; }
+            .benefits-grid { grid-template-columns: 1fr; }
+            .steps::before { left: 23px; }
+            .step-num { width: 46px; height: 46px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVIGATION
+============================================================ -->
+<nav id="navbar">
+    <a class="nav-brand" href="#">
+        <!-- Mini tree SVG logo -->
+        <svg class="nav-icon" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="2" width="4" height="6" rx="2" fill="#BF9E6E"/>
+            <rect x="3"  y="12" width="4" height="6" rx="2" fill="#BF9E6E" opacity="0.65"/>
+            <rect x="12" y="12" width="4" height="6" rx="2" fill="#BF9E6E" opacity="0.65"/>
+            <rect x="21" y="12" width="4" height="6" rx="2" fill="#BF9E6E" opacity="0.65"/>
+            <line x1="14" y1="8"  x2="5"  y2="12" stroke="#BF9E6E" stroke-width="1" opacity="0.45"/>
+            <line x1="14" y1="8"  x2="14" y2="12" stroke="#BF9E6E" stroke-width="1" opacity="0.45"/>
+            <line x1="14" y1="8"  x2="23" y2="12" stroke="#BF9E6E" stroke-width="1" opacity="0.45"/>
+        </svg>
+        <span class="brand-text">Topologi Tree</span>
+    </a>
+    <ul class="nav-menu">
+        <li><a href="#pengertian">Pengertian</a></li>
+        <li><a href="#cara-kerja">Cara Kerja</a></li>
+        <li><a href="#perangkat">Perangkat</a></li>
+        <li><a href="#analisis">Analisis</a></li>
+        <li><a href="#manfaat">Manfaat</a></li>
+        <li><a href="#kesimpulan">Kesimpulan</a></li>
+    </ul>
+</nav>
+
+
+<!-- ============================================================
+     HERO
+============================================================ -->
+<header class="hero">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="hero-inner">
+        <div class="chip">
+            <span class="chip-dot" aria-hidden="true"></span>
+            Materi Jaringan Komputer
+        </div>
+
+        <h1 class="hero-title">
+            Mengenal<br>
+            Topologi <em>Tree</em>
+        </h1>
+
+        <p class="hero-desc">
+            Arsitektur jaringan hirarkis yang membangun infrastruktur digital modern — dari satu titik akar hingga setiap perangkat di ujung cabang.
+        </p>
+
+        <div class="scroll-hint" aria-hidden="true">
+            <span class="scroll-hint-bar"></span>
+            Gulir ke bawah
+        </div>
+    </div>
+</header>
+
+
+<!-- ============================================================
+     SECTION 1-3: PENGERTIAN
+============================================================ -->
+<section id="pengertian">
+    <div class="container">
+
+        <div class="reveal">
+            <p class="sec-tag">01 — Fondasi Konsep</p>
+            <h2 class="sec-title">Topologi, Jaringan Komputer &amp; Tree</h2>
+            <div class="rule"></div>
+            <p class="sec-lead">
+                Sebelum memahami topologi tree secara mendalam, penting untuk membangun pemahaman bertahap — dari definisi topologi hingga penerapannya dalam konteks jaringan komputer modern.
+            </p>
+        </div>
+
+        <!-- 3 Definition Cards -->
+        <div class="def-grid">
+            <div class="def-card reveal d1">
+                <span class="def-card-n">01</span>
+                <h3 class="def-card-title">Pengertian Topologi</h3>
+                <p class="def-card-body">
+                    Topologi berasal dari cabang matematika yang mengkaji sifat ruang geometri dan relasi antar elemen di dalamnya. Dalam dunia jaringan, topologi merujuk pada pola dan cara perangkat-perangkat saling terhubung — baik secara fisik (kabel, perangkat keras) maupun secara logis (alur data dan komunikasi). Topologi menentukan bagaimana informasi mengalir dan bagaimana setiap node berinteraksi satu sama lain.
+                </p>
+            </div>
+            <div class="def-card reveal d2">
+                <span class="def-card-n">02</span>
+                <h3 class="def-card-title">Topologi Jaringan Komputer</h3>
+                <p class="def-card-body">
+                    Topologi jaringan komputer adalah kerangka arsitektur yang mendefinisikan susunan dan hubungan antar perangkat dalam sebuah jaringan. Pilihan topologi memengaruhi banyak aspek krusial: efisiensi transmisi data, skalabilitas sistem, kemudahan manajemen, biaya instalasi, dan ketahanan terhadap gangguan. Terdapat beberapa jenis topologi yang umum digunakan, di antaranya bus, ring, star, mesh, dan tree.
+                </p>
+            </div>
+            <div class="def-card reveal d3">
+                <span class="def-card-n">03</span>
+                <h3 class="def-card-title">Pengertian Topologi Tree</h3>
+                <p class="def-card-body">
+                    Topologi tree (pohon) adalah jenis topologi hirarkis di mana perangkat-perangkat tersusun membentuk struktur layaknya pohon — satu simpul pusat (root) di puncak, terhubung ke beberapa node cabang (switch/hub), dan setiap cabang memiliki node-node daun (end device). Topologi ini merupakan perpaduan konsep antara topologi bus dan bintang dalam satu arsitektur yang terorganisir, hierarkis, dan mudah dikembangkan.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     SECTION 4: CARA KERJA — DIAGRAM + STEPS
+============================================================ -->
+<section id="cara-kerja">
+    <div class="container">
+
+        <div class="reveal">
+            <p class="sec-tag">02 — Mekanisme Kerja</p>
+            <h2 class="sec-title">Cara Kerja Topologi Tree</h2>
+            <div class="rule"></div>
+            <p class="sec-lead">
+                Topologi tree beroperasi secara hirarkis: data bergerak dari titik pusat ke bawah melalui cabang-cabang jaringan, hingga mencapai setiap perangkat akhir. Setiap level memiliki peran yang jelas dan terstruktur.
+            </p>
+        </div>
+
+        <!-- ===== INTERACTIVE SVG TREE DIAGRAM ===== -->
+        <div class="diagram-shell reveal d1">
+            <svg id="tree-svg" viewBox="0 0 800 430" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <!-- Node gradients -->
+                    <radialGradient id="gRoot" cx="50%" cy="40%" r="60%">
+                        <stop offset="0%"   stop-color="#2D2618"/>
+                        <stop offset="100%" stop-color="#161410"/>
+                    </radialGradient>
+                    <radialGradient id="gSw" cx="50%" cy="40%" r="60%">
+                        <stop offset="0%"   stop-color="#242424"/>
+                        <stop offset="100%" stop-color="#181818"/>
+                    </radialGradient>
+                    <radialGradient id="gLeaf" cx="50%" cy="40%" r="60%">
+                        <stop offset="0%"   stop-color="#1E1E1E"/>
+                        <stop offset="100%" stop-color="#141414"/>
+                    </radialGradient>
+
+                    <!-- Glow filter -->
+                    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                        <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+
+                    <!-- Soft glow for root -->
+                    <filter id="glow-root" x="-60%" y="-60%" width="220%" height="220%">
+                        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+
+                    <!-- Packet paths (hidden) -->
+                    <path id="pr1" d="M400 78 L200 198"/>
+                    <path id="pr2" d="M400 78 L400 198"/>
+                    <path id="pr3" d="M400 78 L600 198"/>
+                    <path id="ps1a" d="M200 216 L112 345"/>
+                    <path id="ps1b" d="M200 216 L200 345"/>
+                    <path id="ps1c" d="M200 216 L288 345"/>
+                    <path id="ps2a" d="M400 216 L344 345"/>
+                    <path id="ps2b" d="M400 216 L456 345"/>
+                    <path id="ps3a" d="M600 216 L512 345"/>
+                    <path id="ps3b" d="M600 216 L600 345"/>
+                    <path id="ps3c" d="M600 216 L688 345"/>
+                </defs>
+
+                <!-- ===== LEVEL LABELS ===== -->
+                <text x="28" y="62"  fill="rgba(191,158,110,0.35)" font-size="9" font-family="Outfit,sans-serif" font-weight="500" letter-spacing="1.2">L 1</text>
+                <text x="28" y="210" fill="rgba(191,158,110,0.25)" font-size="9" font-family="Outfit,sans-serif" font-weight="500" letter-spacing="1.2">L 2</text>
+                <text x="28" y="355" fill="rgba(191,158,110,0.18)" font-size="9" font-family="Outfit,sans-serif" font-weight="500" letter-spacing="1.2">L 3</text>
+
+                <!-- Horizontal guide dashes -->
+                <line x1="46" y1="62"  x2="365" y2="62"  stroke="rgba(191,158,110,0.07)" stroke-width="1" stroke-dasharray="3,5"/>
+                <line x1="46" y1="210" x2="175" y2="210" stroke="rgba(191,158,110,0.07)" stroke-width="1" stroke-dasharray="3,5"/>
+                <line x1="46" y1="355" x2="94"  y2="355" stroke="rgba(191,158,110,0.07)" stroke-width="1" stroke-dasharray="3,5"/>
+
+                <!-- ===== CONNECTION LINES ===== -->
+                <!-- Root → Switches -->
+                <line x1="400" y1="80" x2="200" y2="198" stroke="rgba(191,158,110,0.22)" stroke-width="1.5" stroke-dasharray="5,4"/>
+                <line x1="400" y1="80" x2="400" y2="198" stroke="rgba(191,158,110,0.22)" stroke-width="1.5" stroke-dasharray="5,4"/>
+                <line x1="400" y1="80" x2="600" y2="198" stroke="rgba(191,158,110,0.22)" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                <!-- Switch 1 → Leaves -->
+                <line x1="200" y1="218" x2="112" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+                <line x1="200" y1="218" x2="200" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+                <line x1="200" y1="218" x2="288" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+
+                <!-- Switch 2 → Leaves -->
+                <line x1="400" y1="218" x2="344" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+                <line x1="400" y1="218" x2="456" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+
+                <!-- Switch 3 → Leaves -->
+                <line x1="600" y1="218" x2="512" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+                <line x1="600" y1="218" x2="600" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+                <line x1="600" y1="218" x2="688" y2="345" stroke="rgba(191,158,110,0.13)" stroke-width="1.2" stroke-dasharray="4,4"/>
+
+                <!-- ===== ROOT NODE ===== -->
+                <g class="n-root" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="400" cy="58" r="38" fill="url(#gRoot)" stroke="#BF9E6E" stroke-width="1.8" filter="url(#glow-root)"/>
+                    <circle cx="400" cy="58" r="29" fill="none" stroke="rgba(191,158,110,0.25)" stroke-width="1"/>
+                    <text x="400" y="52" text-anchor="middle" fill="#BF9E6E"
+                          font-size="9.5" font-family="Outfit,sans-serif" font-weight="600" letter-spacing="0.8">ROOT</text>
+                    <text x="400" y="66" text-anchor="middle" fill="#A8A098"
+                          font-size="8" font-family="Outfit,sans-serif">Server Pusat</text>
+                </g>
+
+                <!-- ===== SWITCH NODES ===== -->
+                <g class="n-sw" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="200" cy="208" r="28" fill="url(#gSw)" stroke="rgba(191,158,110,0.48)" stroke-width="1.3"/>
+                    <text x="200" y="204" text-anchor="middle" fill="#BF9E6E"
+                          font-size="9" font-family="Outfit,sans-serif" font-weight="600">SWITCH</text>
+                    <text x="200" y="217" text-anchor="middle" fill="#A8A098"
+                          font-size="7.5" font-family="Outfit,sans-serif">Cabang A</text>
+                </g>
+
+                <g class="n-sw" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="400" cy="208" r="28" fill="url(#gSw)" stroke="rgba(191,158,110,0.48)" stroke-width="1.3"/>
+                    <text x="400" y="204" text-anchor="middle" fill="#BF9E6E"
+                          font-size="9" font-family="Outfit,sans-serif" font-weight="600">SWITCH</text>
+                    <text x="400" y="217" text-anchor="middle" fill="#A8A098"
+                          font-size="7.5" font-family="Outfit,sans-serif">Cabang B</text>
+                </g>
+
+                <g class="n-sw" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="600" cy="208" r="28" fill="url(#gSw)" stroke="rgba(191,158,110,0.48)" stroke-width="1.3"/>
+                    <text x="600" y="204" text-anchor="middle" fill="#BF9E6E"
+                          font-size="9" font-family="Outfit,sans-serif" font-weight="600">SWITCH</text>
+                    <text x="600" y="217" text-anchor="middle" fill="#A8A098"
+                          font-size="7.5" font-family="Outfit,sans-serif">Cabang C</text>
+                </g>
+
+                <!-- ===== LEAF NODES — Cabang A ===== -->
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="112" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="112" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-A1</text>
+                </g>
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="200" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="200" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-A2</text>
+                </g>
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="288" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="288" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-A3</text>
+                </g>
+
+                <!-- LEAF NODES — Cabang B -->
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="344" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="344" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-B1</text>
+                </g>
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="456" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="456" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-B2</text>
+                </g>
+
+                <!-- LEAF NODES — Cabang C -->
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="512" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="512" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-C1</text>
+                </g>
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="600" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="600" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-C2</text>
+                </g>
+                <g class="n-leaf" style="cursor:pointer" onclick="nodeClick(this)">
+                    <circle cx="688" cy="358" r="20" fill="url(#gLeaf)" stroke="rgba(191,158,110,0.3)" stroke-width="1"/>
+                    <text x="688" y="362" text-anchor="middle" fill="#A8A098" font-size="7.5" font-family="Outfit,sans-serif">PC-C3</text>
+                </g>
+
+                <!-- ===== ANIMATED DATA PACKETS ===== -->
+                <!-- Root → Branches -->
+                <circle r="4.5" fill="#BF9E6E" opacity="0">
+                    <animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath href="#pr1"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.9;0.9;0" dur="2.4s" repeatCount="indefinite" begin="0s"/>
+                </circle>
+                <circle r="4.5" fill="#BF9E6E" opacity="0">
+                    <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.8s"><mpath href="#pr2"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.9;0.9;0" dur="2.4s" repeatCount="indefinite" begin="0.8s"/>
+                </circle>
+                <circle r="4.5" fill="#BF9E6E" opacity="0">
+                    <animateMotion dur="2.4s" repeatCount="indefinite" begin="1.6s"><mpath href="#pr3"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.9;0.9;0" dur="2.4s" repeatCount="indefinite" begin="1.6s"/>
+                </circle>
+
+                <!-- Switch → Leaf packets -->
+                <circle r="3" fill="#D4B483" opacity="0">
+                    <animateMotion dur="1.8s" repeatCount="indefinite" begin="1.2s"><mpath href="#ps1a"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.7;0.7;0" dur="1.8s" repeatCount="indefinite" begin="1.2s"/>
+                </circle>
+                <circle r="3" fill="#D4B483" opacity="0">
+                    <animateMotion dur="1.8s" repeatCount="indefinite" begin="2s"><mpath href="#ps2a"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.7;0.7;0" dur="1.8s" repeatCount="indefinite" begin="2s"/>
+                </circle>
+                <circle r="3" fill="#D4B483" opacity="0">
+                    <animateMotion dur="1.8s" repeatCount="indefinite" begin="2.8s"><mpath href="#ps3b"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.7;0.7;0" dur="1.8s" repeatCount="indefinite" begin="2.8s"/>
+                </circle>
+                <circle r="3" fill="#D4B483" opacity="0">
+                    <animateMotion dur="1.8s" repeatCount="indefinite" begin="3.4s"><mpath href="#ps1c"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.7;0.7;0" dur="1.8s" repeatCount="indefinite" begin="3.4s"/>
+                </circle>
+                <circle r="3" fill="#D4B483" opacity="0">
+                    <animateMotion dur="1.8s" repeatCount="indefinite" begin="4s"><mpath href="#ps3c"/></animateMotion>
+                    <animate attributeName="opacity" values="0;0.7;0.7;0" dur="1.8s" repeatCount="indefinite" begin="4s"/>
+                </circle>
+
+                <!-- Tooltip hint -->
+                <text x="400" y="415" text-anchor="middle" fill="rgba(191,158,110,0.3)"
+                      font-size="9" font-family="Outfit,sans-serif" letter-spacing="0.8">
+                    ● Klik node untuk highlight · Data packet bergerak otomatis
+                </text>
+            </svg>
+
+            <!-- Diagram Legend -->
+            <div class="diag-legend">
+                <div class="leg-item">
+                    <div class="leg-dot" style="background:#BF9E6E;"></div>
+                    <span>Data Packet (Root → Cabang)</span>
+                </div>
+                <div class="leg-item">
+                    <div class="leg-dot" style="background:#D4B483; opacity:0.7;"></div>
+                    <span>Data Packet (Cabang → Node)</span>
+                </div>
+                <div class="leg-item">
+                    <div class="leg-dot" style="background:transparent; border:1px solid rgba(191,158,110,0.45); width:9px; height:9px;"></div>
+                    <span>Perangkat / Node</span>
+                </div>
+            </div>
+        </div>
+        <!-- END DIAGRAM -->
+
+        <!-- CARA KERJA STEPS -->
+        <div class="steps">
+
+            <div class="step reveal">
+                <div class="step-num">01</div>
+                <div class="step-body">
+                    <h3 class="step-title">Data Berawal dari Root (Server Pusat)</h3>
+                    <p class="step-text">
+                        Semua komunikasi data diinisiasi oleh node root — umumnya berupa server utama atau router inti jaringan. Root berperan sebagai pengendali tertinggi, mengelola seluruh lalu lintas data dan memutuskan ke arah cabang mana paket data harus diteruskan.
+                    </p>
+                </div>
+            </div>
+
+            <div class="step reveal d1">
+                <div class="step-num">02</div>
+                <div class="step-body">
+                    <h3 class="step-title">Diteruskan ke Switch / Hub Cabang</h3>
+                    <p class="step-text">
+                        Dari root, data mengalir ke perangkat switch atau hub yang bertindak sebagai junction point di setiap cabang jaringan. Setiap switch bertanggung jawab mengelola komunikasi dalam segmen jaringannya sendiri, sekaligus meneruskan data ke level berikutnya.
+                    </p>
+                </div>
+            </div>
+
+            <div class="step reveal d2">
+                <div class="step-num">03</div>
+                <div class="step-body">
+                    <h3 class="step-title">Distribusi ke Node Daun (End Device)</h3>
+                    <p class="step-text">
+                        Switch mendistribusikan data ke perangkat akhir (end device) seperti komputer, printer, atau perangkat IoT yang terhubung pada cabangnya. Node daun bersifat terminal — mereka hanya berkomunikasi melalui switch di atasnya dan tidak memiliki koneksi langsung ke node lain.
+                    </p>
+                </div>
+            </div>
+
+            <div class="step reveal d3">
+                <div class="step-num">04</div>
+                <div class="step-body">
+                    <h3 class="step-title">Respons Kembali Melalui Jalur Hirarkis</h3>
+                    <p class="step-text">
+                        Ketika end device mengirimkan data atau respons, aliran berbalik arah — dari leaf ke switch, lalu naik ke root. Struktur hirarkis yang jelas ini menjamin setiap paket data memiliki jalur yang pasti, terkelola, dan mudah dilacak bila terjadi gangguan.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     SECTION 5: PERANGKAT
+============================================================ -->
+<section id="perangkat">
+    <div class="container">
+
+        <div class="reveal">
+            <p class="sec-tag">03 — Infrastruktur</p>
+            <h2 class="sec-title">Perangkat yang Dibutuhkan</h2>
+            <div class="rule"></div>
+            <p class="sec-lead">
+                Implementasi topologi tree yang optimal memerlukan kombinasi perangkat keras yang tepat. Setiap perangkat memiliki peran spesifik dalam menjaga integritas struktur hirarkis jaringan.
+            </p>
+        </div>
+
+        <div class="device-grid">
+            <div class="device-card reveal d1">
+                <span class="device-icon">🖥️</span>
+                <div class="device-label">Server / Root Node</div>
+            </div>
+            <div class="device-card reveal d1">
+                <span class="device-icon">🔀</span>
+                <div class="device-label">Network Switch</div>
+            </div>
+            <div class="device-card reveal d2">
+                <span class="device-icon">📡</span>
+                <div class="device-label">Hub Jaringan</div>
+            </div>
+            <div class="device-card reveal d2">
+                <span class="device-icon">🌐</span>
+                <div class="device-label">Router</div>
+            </div>
+            <div class="device-card reveal d3">
+                <span class="device-icon">💻</span>
+                <div class="device-label">Workstation / PC</div>
+            </div>
+            <div class="device-card reveal d3">
+                <span class="device-icon">🖨️</span>
+                <div class="device-label">Perangkat Akhir (Printer, IoT)</div>
+            </div>
+            <div class="device-card reveal d4">
+                <span class="device-icon">🔌</span>
+                <div class="device-label">Kabel UTP / Ethernet</div>
+            </div>
+            <div class="device-card reveal d4">
+                <span class="device-icon">🔒</span>
+                <div class="device-label">Firewall / Network Security</div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     SECTION 6-7: KELEBIHAN & KEKURANGAN
+============================================================ -->
+<section id="analisis">
+    <div class="container">
+
+        <div class="reveal">
+            <p class="sec-tag">04 — Analisis Kritis</p>
+            <h2 class="sec-title">Kelebihan &amp; Kekurangan</h2>
+            <div class="rule"></div>
+            <p class="sec-lead">
+                Memahami trade-off sebuah topologi adalah kunci pemilihan arsitektur yang tepat. Berikut evaluasi objektif kelebihan dan keterbatasan topologi tree.
+            </p>
+        </div>
+
+        <div class="dual-grid">
+            <!-- KELEBIHAN -->
+            <div class="panel panel-pros reveal d1">
+                <div class="panel-head">
+                    <div class="panel-badge">✦</div>
+                    <h3 class="panel-title">Kelebihan</h3>
+                </div>
+                <ul class="panel-items">
+                    <li>Struktur hirarkis yang jelas memudahkan administrasi dan manajemen jaringan terpusat secara signifikan.</li>
+                    <li>Skalabilitas tinggi — cabang atau level baru dapat ditambahkan kapan saja tanpa merombak arsitektur yang ada.</li>
+                    <li>Isolasi fault yang baik: kerusakan pada satu cabang tidak langsung melumpuhkan cabang lainnya.</li>
+                    <li>Proses troubleshooting dan identifikasi masalah menjadi lebih cepat berkat jalur yang terstruktur.</li>
+                    <li>Mendukung segmentasi jaringan per departemen atau zona, meningkatkan efisiensi lalu lintas data.</li>
+                    <li>Sangat cocok untuk lingkungan enterprise, kampus, dan organisasi besar dengan banyak divisi.</li>
+                </ul>
+            </div>
+
+            <!-- KEKURANGAN -->
+            <div class="panel panel-cons reveal d2">
+                <div class="panel-head">
+                    <div class="panel-badge">⊘</div>
+                    <h3 class="panel-title">Kekurangan</h3>
+                </div>
+                <ul class="panel-items">
+                    <li>Ketergantungan kritis pada root node — jika root mengalami kegagalan, seluruh jaringan akan terdampak.</li>
+                    <li>Kebutuhan kabel lebih banyak dibanding topologi bus, karena setiap cabang memerlukan jalur tersendiri.</li>
+                    <li>Biaya infrastruktur lebih tinggi: instalasi, perawatan, dan upgrade memerlukan anggaran yang lebih besar.</li>
+                    <li>Konfigurasi awal membutuhkan perencanaan matang dan keahlian teknis yang memadai.</li>
+                    <li>Penambahan banyak level hirarki dapat meningkatkan latensi dan kompleksitas pengelolaan jaringan.</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     SECTION 8: MANFAAT
+============================================================ -->
+<section id="manfaat">
+    <div class="container">
+
+        <div class="reveal">
+            <p class="sec-tag">05 — Penerapan Nyata</p>
+            <h2 class="sec-title">Manfaat &amp; Kegunaan Topologi Tree</h2>
+            <div class="rule"></div>
+        </div>
+
+        <div class="benefits-grid">
+            <div class="benefit-card reveal d1">
+                <div class="benefit-n">01</div>
+                <div class="benefit-title">Jaringan Kampus &amp; Universitas</div>
+                <p class="benefit-text">
+                    Ideal menghubungkan gedung-gedung dan departemen dalam institusi pendidikan besar. Server utama sebagai root, switch per gedung sebagai cabang, dan PC ruang kelas sebagai leaf.
+                </p>
+            </div>
+            <div class="benefit-card reveal d2">
+                <div class="benefit-n">02</div>
+                <div class="benefit-title">Infrastruktur Perusahaan (Enterprise)</div>
+                <p class="benefit-text">
+                    Memungkinkan perusahaan besar membangun jaringan terstruktur per divisi atau per lantai gedung, dengan IT pusat sebagai pengendali utama melalui root node.
+                </p>
+            </div>
+            <div class="benefit-card reveal d3">
+                <div class="benefit-n">03</div>
+                <div class="benefit-title">Distribusi Internet (ISP)</div>
+                <p class="benefit-text">
+                    Penyedia internet menggunakan arsitektur tree untuk mendistribusikan koneksi dari node inti ke ribuan pelanggan akhir secara efisien, terorganisir, dan mudah dipantau.
+                </p>
+            </div>
+            <div class="benefit-card reveal d1">
+                <div class="benefit-n">04</div>
+                <div class="benefit-title">Manajemen Lalu Lintas Data</div>
+                <p class="benefit-text">
+                    Segmentasi per cabang mengurangi collision dan broadcast storm, sehingga performa jaringan meningkat dan beban pada setiap segmen tetap terkontrol.
+                </p>
+            </div>
+            <div class="benefit-card reveal d2">
+                <div class="benefit-n">05</div>
+                <div class="benefit-title">Ekspansi Jaringan Bertahap</div>
+                <p class="benefit-text">
+                    Memudahkan pengembangan jaringan sesuai pertumbuhan organisasi — cukup menambah switch dan menghubungkan cabang baru tanpa perlu merombak infrastruktur yang sudah ada.
+                </p>
+            </div>
+            <div class="benefit-card reveal d3">
+                <div class="benefit-n">06</div>
+                <div class="benefit-title">Keamanan Jaringan Tersegmentasi</div>
+                <p class="benefit-text">
+                    Isolasi per cabang memungkinkan administrator menerapkan kebijakan keamanan berbeda di setiap segmen, meningkatkan perlindungan data dan mengurangi risiko penyebaran ancaman.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     SECTION 9: KESIMPULAN
+============================================================ -->
+<section id="kesimpulan">
+    <div class="container">
+
+        <div class="reveal">
+            <p class="sec-tag">06 — Penutup</p>
+            <h2 class="sec-title">Kesimpulan</h2>
+            <div class="rule"></div>
+        </div>
+
+        <div class="conclusion-wrap reveal d1">
+            <p class="conclusion-quote">
+                "Topologi Tree adalah arsitektur jaringan yang mengutamakan keteraturan, skalabilitas, dan manajemen terpusat — seperti pohon kokoh dengan akar yang kuat dan cabang yang tumbuh terorganisir."
+            </p>
+            <p class="conclusion-body">
+                Topologi Tree merupakan pilihan strategis bagi organisasi yang membutuhkan jaringan terstruktur, mudah dikelola, dan siap berkembang seiring waktu. Dengan arsitektur hirarkis yang jelas — dari root server sebagai pusat kendali, melalui switch atau hub sebagai junction point di setiap cabang, hingga ke perangkat akhir pengguna — topologi ini memberikan fondasi infrastruktur digital yang solid dan andal.
+            </p>
+            <p class="conclusion-body">
+                Meski memiliki keterbatasan seperti ketergantungan pada root node dan kebutuhan kabel yang lebih intensif, keunggulan dari sisi skalabilitas, segmentasi jaringan, isolasi fault, dan kemudahan troubleshooting menjadikan topologi tree pilihan yang populer di lingkungan enterprise, kampus, dan infrastruktur telekomunikasi modern. Pemahaman mendalam terhadap topologi ini menjadi fondasi penting bagi siapa pun yang ingin berkarier di dunia teknologi jaringan dan infrastruktur IT.
+            </p>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer>
+    <div class="container">
+        <div class="footer-logo">Topologi Tree</div>
+        <p class="footer-tag">Materi Jaringan Komputer · Edukasi Teknologi</p>
+        <hr class="footer-rule">
+        <p class="footer-author">
+            Disusun oleh <strong>Rifal Ditia Amri</strong>
+        </p>
+        <p class="footer-copy">© 2025 · Seluruh materi bersifat edukatif dan non-komersial</p>
+    </div>
+</footer>
+
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+    /* ===== SCROLL REVEAL ===== */
+    const reveals = document.querySelectorAll('.reveal');
+    const ro = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (e.isIntersecting) e.target.classList.add('in');
+        });
+    }, { threshold: 0.08, rootMargin: '0px 0px -48px 0px' });
+    reveals.forEach(el => ro.observe(el));
+
+    /* ===== NAV SCROLL EFFECT ===== */
+    const nav = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+        nav.classList.toggle('nav-scrolled', window.scrollY > 50);
+    }, { passive: true });
+
+    /* ===== NODE CLICK HIGHLIGHT ===== */
+    let resetTimer = null;
+
+    function nodeClick(group) {
+        // Clear previous highlights
+        document.querySelectorAll('.n-root circle, .n-sw circle, .n-leaf circle').forEach(c => {
+            c.style.filter = '';
+            c.setAttribute('stroke-width', c.closest('.n-root') ? '1.8' : '1.3');
+        });
+
+        // Highlight clicked
+        const circle = group.querySelector('circle');
+        if (circle) {
+            circle.style.filter = 'drop-shadow(0 0 14px #BF9E6E)';
+            circle.setAttribute('stroke-width', '2.2');
+        }
+
+        // Auto-reset after 2s
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+            document.querySelectorAll('.n-root circle, .n-sw circle, .n-leaf circle').forEach(c => {
+                c.style.filter = '';
+            });
+        }, 2000);
+    }
+
+    /* ===== DEVICE CARD STAGGER ===== */
+    document.querySelectorAll('.device-card').forEach((card, i) => {
+        card.style.transitionDelay = `${i * 0.04}s`;
+    });
+</script>
+
+</body>
+</html>
